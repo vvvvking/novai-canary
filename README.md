@@ -90,3 +90,39 @@ Maintained by NovAI (operator of aiapi-pro.com). Affiliation disclosed deliberat
 - Write-up with the reasoning and the exact failure mode this protocol avoids:
   https://aiapi-pro.com/blog/is-my-llm-api-relay-downgrading-the-model
 - The trust page it backs: https://aiapi-pro.com/provenance.html
+
+## Running it as an independent reproducer
+
+```bash
+export RELAY_KEY=...   # your own key for the relay under test
+export REF_KEY=...     # your own key for the official provider
+python canary.py --out my-run.json
+python canary.py --diff results-2026-11-05.json --out my-run.json
+```
+
+No other configuration is needed: the model, both base URLs, the repeats and the
+output path all have working defaults and can be overridden with flags. The probes
+are fixed, so two runs are comparable without agreement on a protocol.
+
+The second command prints a same/DIFF line per probe and ends with either
+`REPRODUCED` or `DOES NOT MATCH (n differing fields)`. **Post that verdict line,
+not the two JSON files.** If you want to post this to a curation list, include the
+date, the endpoint, the model id and an affiliation statement.
+
+## How to read a mismatch
+
+At three repeats per probe, a confidence interval on a pass count is wide. That
+makes some differences meaningless:
+
+- **A single differing pass count is weak evidence.** `3/3 vs 2/3` on one probe,
+  with the downgrade flag absent in both, is consistent with the same underlying
+  rate. Re-run before drawing a conclusion.
+- **A `downgrade` flag that appears where the baseline had none is the signal
+  worth acting on.** That is the only case where the relay failed a probe the
+  reference passed, which is the specific failure the script exists to detect.
+- **A flag that disappears is not necessarily an improvement** - it can be the
+  reference having a bad run. Check the per-probe counts, not just the flag list.
+
+The general rule: treat one run as a sample, not as a measurement. The script
+prints the per-probe counts precisely so that a reader can see how thin the
+evidence is rather than being handed a verdict.
